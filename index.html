@@ -1,0 +1,3085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Wink Murder</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET (100% OFFLINE, ZERO EXTERNAL DEPENDENCIES)
+       ===================================================================== */
+    :root {
+      --bg: #121318;
+      --surface: #1c1e26;
+      --surface-elevated: #232632;
+      --surface-inset: #14161c;
+      --border: #2b2e3a;
+      --border-strong: #3a3f50;
+      --text: #f3f4f6;
+      --text-muted: #a3a7b5;
+      --text-dim: #6f7485;
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --crimson: #dc2626;
+      --crimson-bright: #ef4444;
+      --crimson-soft: rgba(239, 68, 68, 0.14);
+      --emerald: #10b981;
+      --teal: #14b8a6;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 24px;
+      --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.5);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 85% 40% at 50% -10%, rgba(245, 158, 11, 0.10), transparent 65%),
+        radial-gradient(ellipse 65% 40% at 100% 100%, rgba(220, 38, 38, 0.06), transparent 55%);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    label:focus-within {
+      outline: 2px solid var(--amber-light);
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* =====================================================================
+       APP SHELL & HEADER
+       ===================================================================== */
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      z-index: 40;
+      min-height: 48px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.05));
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* =====================================================================
+       TOP-RIGHT INLINE SVG FLAG LANGUAGE SELECTOR
+       ===================================================================== */
+    .lang-picker {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .lang-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 42px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .lang-trigger:hover,
+    .lang-trigger[aria-expanded="true"] {
+      background: var(--surface-elevated);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .flag-svg {
+      width: 24px;
+      height: 16px;
+      border-radius: 3px;
+      display: block;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+    }
+
+    .lang-chevron {
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted);
+      transition: transform 150ms ease;
+    }
+
+    .lang-trigger[aria-expanded="true"] .lang-chevron {
+      transform: rotate(180deg);
+    }
+
+    .lang-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 196px;
+      padding: 6px;
+      border-radius: 16px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 60;
+      animation: menuPop 140ms ease-out;
+    }
+
+    .lang-menu.open {
+      display: flex;
+    }
+
+    @keyframes menuPop {
+      from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .lang-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      text-align: left;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      transition: background-color 140ms ease;
+    }
+
+    .lang-option:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .lang-option.active {
+      background: var(--amber-soft);
+      color: var(--amber-light);
+    }
+
+    .lang-option-label {
+      flex: 1;
+    }
+
+    .lang-check {
+      width: 16px;
+      height: 16px;
+      color: var(--amber-light);
+      flex-shrink: 0;
+      opacity: 0;
+    }
+
+    .lang-option.active .lang-check {
+      opacity: 1;
+    }
+
+    /* =====================================================================
+       SCREENS, CARDS & TYPOGRAPHY
+       ===================================================================== */
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      gap: 14px;
+      animation: screenFade 180ms ease-out;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes screenFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .overview-text {
+      margin: 0;
+      font-size: 0.92rem;
+      line-height: 1.52;
+      color: #c7cbd8;
+    }
+
+    .section-label {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #e5e7eb;
+    }
+
+    .helper-text {
+      margin: 3px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .screen-title {
+      margin: 0;
+      font-size: 1.48rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .pill-amber {
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--amber-light);
+    }
+
+    .pill-emerald {
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+
+    .pill-crimson {
+      background: var(--crimson-soft);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .mt-auto { margin-top: auto; }
+    .text-center { text-align: center; }
+
+    /* =====================================================================
+       BUTTONS & TOUCH TARGETS (>= 48px)
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      transition: transform 110ms ease, background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .btn-block { width: 100%; }
+
+    .btn-primary {
+      background: linear-gradient(180deg, var(--amber-light), var(--amber));
+      color: #121318;
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.24);
+    }
+
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
+
+    .btn-secondary {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) { background: #2c3040; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 8px 12px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-danger-outline {
+      background: rgba(220, 38, 38, 0.12);
+      border: 2px solid rgba(239, 68, 68, 0.65);
+      color: #fca5a5;
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: rgba(220, 38, 38, 0.20);
+    }
+
+    .btn-danger-solid {
+      background: linear-gradient(180deg, var(--crimson-bright), var(--crimson));
+      border: 2px solid #fca5a5;
+      color: #ffffff;
+      box-shadow: 0 10px 26px rgba(220, 38, 38, 0.36);
+    }
+
+    /* =====================================================================
+       SETUP STEPPERS, TOGGLES & REUSE CARD
+       ===================================================================== */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stepper-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-strong);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 140ms ease, transform 100ms ease;
+    }
+
+    .stepper-btn:hover:not(:disabled) { background: var(--surface-elevated); }
+    .stepper-btn:active:not(:disabled) { transform: scale(0.95); }
+
+    .stepper-value {
+      min-width: 44px;
+      text-align: center;
+      font-size: 1.85rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--amber-light);
+    }
+
+    .stepper-value.crimson {
+      color: #f87171;
+    }
+
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+    }
+
+    .toggle-item:first-child { padding-top: 0; }
+    .toggle-item:last-child { padding-bottom: 0; }
+    .toggle-item + .toggle-item { border-top: 1px solid var(--border); }
+    .toggle-item.is-dimmed { opacity: 0.45; }
+
+    .toggle-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .switch-track {
+      width: 52px;
+      height: 30px;
+      border-radius: 9999px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-strong);
+      position: relative;
+      flex-shrink: 0;
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }
+
+    .switch-track[aria-checked="true"] {
+      background: var(--amber);
+      border-color: var(--amber);
+    }
+
+    .switch-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #9ca3af;
+      transition: transform 180ms ease, background-color 180ms ease;
+    }
+
+    .switch-track[aria-checked="true"] .switch-knob {
+      transform: translateX(22px);
+      background: #121318;
+    }
+
+    .reuse-card {
+      border-color: rgba(245, 158, 11, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .thumb-stack {
+      display: flex;
+      align-items: center;
+    }
+
+    .thumb-stack > * {
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      border: 2px solid var(--surface);
+      object-fit: cover;
+      margin-left: -8px;
+      background: var(--surface-inset);
+    }
+
+    .thumb-stack > *:first-child { margin-left: 0; }
+
+    .thumb-num {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: var(--amber-light);
+    }
+
+    .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+    .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    /* =====================================================================
+       PROGRESS HEADER
+       ===================================================================== */
+    .progress-bar-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: var(--amber);
+      transition: width 240ms ease;
+    }
+
+    .progress-dots {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .dot {
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+      width: 8px;
+      transition: width 180ms ease, background-color 180ms ease;
+    }
+
+    .dot.done { width: 12px; background: rgba(245, 158, 11, 0.5); }
+    .dot.active { width: 22px; background: var(--amber-light); }
+
+    /* =====================================================================
+       SELFIE CAMERA VIEWFINDER
+       ===================================================================== */
+    .viewfinder {
+      position: relative;
+      width: 100%;
+      max-width: 330px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--surface);
+      border: 2px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .viewfinder video,
+    .viewfinder img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .camera-mirror { transform: scaleX(-1); }
+
+    .corner-guide {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-color: rgba(251, 191, 36, 0.85);
+      pointer-events: none;
+    }
+
+    .corner-tl { top: 14px; left: 14px; border-top: 3px solid; border-left: 3px solid; border-top-left-radius: 8px; }
+    .corner-tr { top: 14px; right: 14px; border-top: 3px solid; border-right: 3px solid; border-top-right-radius: 8px; }
+    .corner-bl { bottom: 14px; left: 14px; border-bottom: 3px solid; border-left: 3px solid; border-bottom-left-radius: 8px; }
+    .corner-br { bottom: 14px; right: 14px; border-bottom: 3px solid; border-right: 3px solid; border-bottom-right-radius: 8px; }
+
+    .flip-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      background: rgba(18, 19, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+
+    .camera-fallback {
+      width: 100%;
+      height: 100%;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .fallback-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--amber-light);
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 150ms ease;
+    }
+
+    .text-input:focus { border-color: var(--amber); }
+    .text-input::placeholder { color: var(--text-dim); }
+
+    .selfie-sub-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      padding-top: 2px;
+    }
+
+    .link-amber {
+      color: var(--amber-light);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .link-amber:hover { text-decoration: underline; }
+
+    .link-muted {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .link-muted:hover { color: #ffffff; }
+
+    /* =====================================================================
+       PORTRAITS & PLAYER TILES
+       ===================================================================== */
+    .portrait-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+    }
+
+    .portrait-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .num-badge {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(145deg, #1b1e28, #12141a);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .num-badge-val {
+      font-weight: 900;
+      color: var(--amber-light);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .player-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      text-align: center;
+      width: 100%;
+      transition: transform 110ms ease, border-color 150ms ease, opacity 150ms ease;
+    }
+
+    .player-tile:active { transform: scale(0.97); }
+
+    .player-tile.status-out {
+      border-color: rgba(239, 68, 68, 0.72);
+      opacity: 0.62;
+    }
+    .player-tile.status-out .portrait-box img { filter: grayscale(0.8); }
+
+    .player-tile.status-suspect {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+    }
+
+    .player-tile.status-cleared {
+      border-color: rgba(16, 185, 129, 0.72);
+    }
+
+    .player-name {
+      width: 100%;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-tag {
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-tag.in_play { background: rgba(255, 255, 255, 0.07); color: var(--text-muted); }
+    .status-tag.winked_out { background: var(--crimson-soft); color: #fca5a5; }
+    .status-tag.suspect { background: var(--amber-soft); color: var(--amber-light); }
+    .status-tag.cleared { background: var(--emerald-soft); color: #6ee7b7; }
+
+    /* =====================================================================
+       PASS PHONE & 3D SECRET ROLE REVEAL
+       ===================================================================== */
+    .center-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 18px;
+      padding: 8px 0;
+    }
+
+    .pass-portrait {
+      width: min(240px, 64vw);
+      height: min(240px, 64vw);
+      border-radius: 28px;
+      overflow: hidden;
+      border: 4px solid var(--amber);
+      box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.14), var(--shadow-lg);
+      background: var(--surface);
+    }
+
+    .pass-portrait img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .flip-stage {
+      perspective: 1100px;
+      width: 100%;
+    }
+
+    .role-card {
+      width: 100%;
+      border-radius: var(--radius-xl);
+      padding: 26px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      border: 2px solid transparent;
+      transform-style: preserve-3d;
+      animation: flipReveal 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes flipReveal {
+      0%   { opacity: 0; transform: rotateY(-82deg) scale(0.92); }
+      100% { opacity: 1; transform: rotateY(0deg) scale(1); }
+    }
+
+    .role-card.is-murderer {
+      background: linear-gradient(180deg, #351014 0%, #1e1014 55%, var(--surface) 100%);
+      border-color: var(--crimson-bright);
+      box-shadow: 0 0 46px rgba(220, 38, 38, 0.36);
+    }
+
+    .role-card.is-innocent {
+      background: linear-gradient(180deg, #0d2b24 0%, #111e1d 55%, var(--surface) 100%);
+      border-color: var(--emerald);
+      box-shadow: 0 0 46px rgba(16, 185, 129, 0.25);
+    }
+
+    .role-avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: var(--surface-inset);
+    }
+
+    .role-card.is-murderer .role-avatar { border: 2px solid var(--crimson-bright); }
+    .role-card.is-innocent .role-avatar { border: 2px solid var(--emerald); }
+
+    .role-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .role-heading {
+      margin: 0;
+      font-size: 1.85rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+    }
+
+    .role-card.is-murderer .role-heading { color: #f87171; }
+    .role-card.is-innocent .role-heading { color: #34d399; }
+
+    .role-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #d1d5db;
+      max-width: 310px;
+      line-height: 1.5;
+    }
+
+    .allies-strip {
+      width: 100%;
+      margin-top: 6px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(239, 68, 68, 0.32);
+    }
+
+    .allies-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .ally-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      width: 64px;
+    }
+
+    .ally-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--crimson-bright);
+      background: var(--surface-inset);
+    }
+
+    .ally-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* =====================================================================
+       DISCUSSION TIMER & RESULTS
+       ===================================================================== */
+    .timer-display {
+      font-size: 2.5rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-align: center;
+      margin: 6px 0 4px;
+    }
+
+    .timer-display.expired {
+      color: #f87171;
+      animation: pulseWarn 750ms ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseWarn {
+      from { opacity: 1; }
+      to   { opacity: 0.45; }
+    }
+
+    .timer-progress {
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .timer-progress-fill {
+      height: 100%;
+      background: var(--amber);
+      transition: width 300ms linear, background-color 200ms ease;
+    }
+
+    .timer-presets {
+      display: flex;
+      gap: 6px;
+    }
+
+    .preset-chip {
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      color: #d1d5db;
+      font-size: 0.76rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preset-chip.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #121318;
+    }
+
+    .result-card-murderer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 18px;
+      background: #2b1014;
+      border: 2px solid var(--crimson-bright);
+      box-shadow: 0 0 28px rgba(220, 38, 38, 0.28);
+      text-align: center;
+    }
+
+    .result-card-innocent {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      opacity: 0.9;
+      text-align: center;
+    }
+
+    .single-murderer-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      max-width: 220px;
+      width: 100%;
+      margin: 0 auto;
+      gap: 12px;
+    }
+
+    /* =====================================================================
+       MODALS & TOAST
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 380px;
+      border-radius: var(--radius-xl);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .icon-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      background: var(--surface-inset);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-close:hover { color: #ffffff; }
+
+    .toast {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translate(-50%, 80px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 90;
+      padding: 10px 16px;
+      border-radius: 9999px;
+      background: #2b3042;
+      border: 1px solid var(--border-strong);
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: transform 180ms ease, opacity 180ms ease;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- =================================================================
+         HEADER WITH WINK MURDER BRAND & INLINE SVG FLAG SELECTOR
+         ================================================================= -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <!-- Minimal geometric eye emblem (no caricature) -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round" />
+            <circle cx="12" cy="12" r="2.8" fill="#fbbf24" />
+          </svg>
+        </div>
+        <h1 class="brand-title" id="app-title">Wink Murder</h1>
+      </div>
+
+      <div class="lang-picker" id="lang-picker">
+        <button type="button" class="lang-trigger" id="lang-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Language">
+          <span id="lang-trigger-flag"></span>
+          <svg class="lang-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="5 8 10 13 15 8" />
+          </svg>
+        </button>
+        <div class="lang-menu" id="lang-menu" role="listbox" aria-label="Language"></div>
+      </div>
+    </header>
+
+    <!-- =================================================================
+         VIEW 1: SETUP SCREEN
+         ================================================================= -->
+    <section id="screen-setup" class="screen active">
+      <p class="overview-text" id="setup-overview"></p>
+
+      <!-- Reuse Last Group (only visible when saved in localStorage) -->
+      <div id="reuse-card" class="card reuse-card hidden">
+        <div class="card-row">
+          <div>
+            <div class="toggle-title" id="reuse-title"></div>
+            <p class="helper-text" id="reuse-sub"></p>
+          </div>
+          <div id="reuse-thumbs" class="thumb-stack"></div>
+        </div>
+        <div class="grid-2-1">
+          <button type="button" id="btn-reuse-group" class="btn btn-secondary" style="border-color: rgba(245,158,11,0.45); color: var(--amber-light);"></button>
+          <button type="button" id="btn-clear-group" class="btn btn-secondary"></button>
+        </div>
+      </div>
+
+      <!-- Number of Players: ONLY minus button, number, plus button (default 4) -->
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <h2 class="section-label" id="lbl-players-count"></h2>
+            <p class="helper-text" id="lbl-players-range"></p>
+          </div>
+          <div class="stepper">
+            <button type="button" id="btn-players-minus" class="stepper-btn" aria-label="Decrease players">−</button>
+            <span id="player-count-val" class="stepper-value">4</span>
+            <button type="button" id="btn-players-plus" class="stepper-btn" aria-label="Increase players">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Number of Murderers: minus / count / plus -->
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <h2 class="section-label" id="lbl-murderers-count"></h2>
+            <p class="helper-text" id="setup-role-summary" style="color: #6ee7b7; font-weight: 700;"></p>
+          </div>
+          <div class="stepper">
+            <button type="button" id="btn-murderers-minus" class="stepper-btn" aria-label="Decrease murderers">−</button>
+            <span id="murderer-count-val" class="stepper-value crimson">1</span>
+            <button type="button" id="btn-murderers-plus" class="stepper-btn" aria-label="Increase murderers">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toggles -->
+      <div class="card toggle-list">
+        <div class="toggle-item" id="row-show-allies">
+          <div>
+            <div class="toggle-title" id="lbl-show-allies"></div>
+            <p class="helper-text" id="lbl-show-allies-sub"></p>
+          </div>
+          <button type="button" id="toggle-allies" class="switch-track" role="switch" aria-checked="true">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+
+        <div class="toggle-item">
+          <div>
+            <div class="toggle-title" id="lbl-shuffle-order"></div>
+            <p class="helper-text" id="lbl-shuffle-order-sub"></p>
+          </div>
+          <button type="button" id="toggle-shuffle" class="switch-track" role="switch" aria-checked="false">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-auto">
+        <button type="button" id="btn-go-selfies" class="btn btn-primary btn-block">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <span id="btn-go-selfies-text"></span>
+        </button>
+        <p class="helper-text text-center" id="setup-privacy-note" style="margin-top: 8px;"></p>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         VIEW 2: SELFIE CHECK-IN
+         ================================================================= -->
+    <section id="screen-selfie" class="screen">
+      <div class="progress-bar-wrap">
+        <div style="flex:1;">
+          <div class="section-label" id="selfie-progress-label" style="color: var(--amber-light);"></div>
+          <div class="progress-track"><div id="selfie-progress-fill" class="progress-fill" style="width:25%;"></div></div>
+          <div id="selfie-progress-dots" class="progress-dots"></div>
+        </div>
+        <button type="button" id="btn-selfie-back" class="btn btn-ghost"></button>
+      </div>
+
+      <div class="text-center">
+        <h2 class="screen-title" id="selfie-heading"></h2>
+        <p class="helper-text" id="selfie-sub"></p>
+      </div>
+
+      <div class="viewfinder">
+        <video id="camera-video" autoplay playsinline muted class="camera-mirror hidden"></video>
+        <div id="camera-guides" class="hidden">
+          <div class="corner-guide corner-tl"></div>
+          <div class="corner-guide corner-tr"></div>
+          <div class="corner-guide corner-bl"></div>
+          <div class="corner-guide corner-br"></div>
+        </div>
+        <button type="button" id="btn-flip-camera" class="flip-btn hidden" aria-label="Flip camera">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+            <path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+          </svg>
+          <span id="btn-flip-text"></span>
+        </button>
+
+        <img id="selfie-preview-img" alt="" class="hidden" />
+
+        <div id="camera-fallback" class="camera-fallback hidden">
+          <div class="fallback-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+          </div>
+          <p id="camera-fallback-msg" class="helper-text" style="max-width:220px; color:#cbd5e1;"></p>
+          <label class="btn btn-primary" style="cursor:pointer;">
+            <span id="lbl-fallback-upload"></span>
+            <input id="input-selfie-fallback" type="file" accept="image/*" capture="user" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div style="width:100%; max-width:330px; margin:0 auto;">
+        <input id="selfie-name-input" type="text" maxlength="28" class="text-input" />
+      </div>
+
+      <div class="mt-auto" style="width:100%; max-width:330px; margin-left:auto; margin-right:auto; display:flex; flex-direction:column; gap:10px;">
+        <div id="selfie-live-controls">
+          <button type="button" id="btn-snap-photo" class="btn btn-primary btn-block">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/>
+            </svg>
+            <span id="btn-snap-text"></span>
+          </button>
+        </div>
+
+        <div id="selfie-preview-controls" class="grid-1-2 hidden">
+          <button type="button" id="btn-retake-selfie" class="btn btn-secondary"></button>
+          <button type="button" id="btn-save-next-selfie" class="btn btn-primary"></button>
+        </div>
+
+        <div class="selfie-sub-links">
+          <label class="link-amber">
+            <span id="lbl-upload-instead"></span>
+            <input id="input-selfie-link" type="file" accept="image/*" capture="user" class="hidden" />
+          </label>
+          <span style="color:#4b5563;">•</span>
+          <button type="button" id="btn-skip-photo" class="link-muted"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         VIEW 3: LINEUP READY
+         ================================================================= -->
+    <section id="screen-lineup" class="screen">
+      <div class="text-center" style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+        <h2 class="screen-title" id="lineup-title"></h2>
+        <span id="lineup-summary-pill" class="pill pill-amber"></span>
+        <p class="helper-text" id="lineup-sub"></p>
+      </div>
+
+      <div id="lineup-grid" class="grid-3"></div>
+
+      <div class="mt-auto" style="display:flex; flex-direction:column; gap:10px;">
+        <button type="button" id="btn-start-reveal" class="btn btn-primary btn-block"></button>
+        <div class="grid-2">
+          <button type="button" id="btn-add-player" class="btn btn-secondary"></button>
+          <button type="button" id="btn-lineup-settings" class="btn btn-secondary"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         VIEW 4: PASS PHONE / PRIVACY GATE
+         ================================================================= -->
+    <section id="screen-pass" class="screen">
+      <div class="progress-bar-wrap">
+        <div style="flex:1;">
+          <div class="section-label" id="pass-progress-label" style="color: var(--amber-light);"></div>
+          <div class="progress-track"><div id="pass-progress-fill" class="progress-fill" style="width:25%;"></div></div>
+          <div id="pass-progress-dots" class="progress-dots"></div>
+        </div>
+        <button type="button" id="btn-pass-setup" class="btn btn-ghost"></button>
+      </div>
+
+      <div class="center-stage">
+        <div id="pass-portrait" class="pass-portrait"></div>
+        <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+          <h2 id="pass-player-name" class="screen-title" style="font-size:1.75rem;"></h2>
+          <span class="pill pill-amber" style="padding:8px 14px; font-size:0.8rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span id="pass-privacy-prompt"></span>
+          </span>
+        </div>
+      </div>
+
+      <button type="button" id="btn-reveal-role" class="btn btn-primary btn-block">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span id="btn-reveal-role-text"></span>
+      </button>
+    </section>
+
+    <!-- =================================================================
+         VIEW 5: SECRET ROLE REVEAL
+         ================================================================= -->
+    <section id="screen-reveal" class="screen">
+      <div class="progress-bar-wrap">
+        <div style="flex:1;">
+          <div class="section-label" id="reveal-progress-label" style="color: var(--amber-light);"></div>
+          <div class="progress-track"><div id="reveal-progress-fill" class="progress-fill" style="width:25%;"></div></div>
+          <div id="reveal-progress-dots" class="progress-dots"></div>
+        </div>
+        <button type="button" id="btn-reveal-setup" class="btn btn-ghost"></button>
+      </div>
+
+      <div class="center-stage">
+        <div id="role-card-mount" class="flip-stage"></div>
+      </div>
+
+      <button type="button" id="btn-hide-next" class="btn btn-primary btn-block"></button>
+    </section>
+
+    <!-- =================================================================
+         VIEW 6: PLAY & DISCUSS
+         ================================================================= -->
+    <section id="screen-discuss" class="screen">
+      <div class="text-center" style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+        <h2 class="screen-title" id="discuss-title"></h2>
+        <span id="discuss-summary-pill" class="pill pill-amber"></span>
+        <p class="helper-text" id="discuss-sub"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-row">
+          <span class="section-label" id="lbl-timer" style="color: var(--text-muted);"></span>
+          <div id="timer-presets" class="timer-presets">
+            <button type="button" data-sec="120" class="preset-chip">2:00</button>
+            <button type="button" data-sec="180" class="preset-chip active">3:00</button>
+            <button type="button" data-sec="300" class="preset-chip">5:00</button>
+          </div>
+        </div>
+        <div id="timer-display" class="timer-display">03:00</div>
+        <div class="timer-progress"><div id="timer-progress-fill" class="timer-progress-fill" style="width:100%;"></div></div>
+        <div class="grid-2">
+          <button type="button" id="btn-timer-toggle" class="btn btn-secondary"></button>
+          <button type="button" id="btn-timer-reset" class="btn btn-secondary"></button>
+        </div>
+      </div>
+
+      <div id="discuss-grid" class="grid-3"></div>
+
+      <div class="mt-auto">
+        <button type="button" id="btn-reveal-murderers" class="btn btn-danger-outline btn-block"></button>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         VIEW 7: END-OF-ROUND REVEAL
+         ================================================================= -->
+    <section id="screen-results" class="screen">
+      <div class="text-center">
+        <h2 class="screen-title" id="results-title" style="font-size:1.75rem;"></h2>
+        <p class="helper-text" id="results-subtitle" style="font-size:0.9rem; color:#d1d5db; margin-top:4px;"></p>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div class="section-label" id="results-murderers-label" style="color:#f87171;"></div>
+        <div id="results-murderers-grid"></div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div class="section-label" id="results-innocents-label" style="color:#34d399;"></div>
+        <div id="results-innocents-grid" class="grid-3"></div>
+      </div>
+
+      <div class="mt-auto" style="display:flex; flex-direction:column; gap:10px; padding-top:8px;">
+        <button type="button" id="btn-play-again" class="btn btn-primary btn-block"></button>
+        <button type="button" id="btn-edit-selfies" class="btn btn-secondary btn-block"></button>
+        <button type="button" id="btn-new-game" class="btn btn-ghost btn-block"></button>
+      </div>
+    </section>
+  </div>
+
+  <!-- =================================================================
+       EDIT PLAYER MODAL
+       ================================================================= -->
+  <div id="edit-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="edit-modal-title" class="modal-title"></h3>
+        <button type="button" id="btn-edit-close" class="icon-close" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div style="display:flex; justify-content:center;">
+        <div id="edit-modal-portrait" class="portrait-box" style="width:136px; height:136px; border:2px solid var(--amber);"></div>
+      </div>
+
+      <input id="edit-modal-name" type="text" maxlength="28" class="text-input" />
+
+      <div class="grid-3">
+        <button type="button" id="btn-edit-retake" class="btn btn-secondary" style="font-size:0.76rem; padding:8px;"></button>
+        <label class="btn btn-secondary" style="font-size:0.76rem; padding:8px; color:var(--amber-light); cursor:pointer;">
+          <span id="lbl-edit-upload"></span>
+          <input id="input-edit-upload" type="file" accept="image/*" capture="user" class="hidden" />
+        </label>
+        <button type="button" id="btn-edit-clear-photo" class="btn btn-secondary" style="font-size:0.76rem; padding:8px;"></button>
+      </div>
+
+      <div class="grid-2">
+        <button type="button" id="btn-edit-cancel" class="btn btn-secondary"></button>
+        <button type="button" id="btn-edit-save" class="btn btn-primary"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       CONFIRM MODAL
+       ================================================================= -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet text-center">
+      <h3 id="confirm-title" class="modal-title"></h3>
+      <p id="confirm-body" class="helper-text" style="font-size:0.88rem; color:#cbd5e1;"></p>
+      <div class="grid-2">
+        <button type="button" id="btn-confirm-cancel" class="btn btn-secondary"></button>
+        <button type="button" id="btn-confirm-ok" class="btn btn-danger-solid"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =================================================================
+         INLINE SVG FLAGS (UNION JACK, GERMANY, BRAZIL)
+         ================================================================= */
+      const FLAGS = {
+        en: `<svg class="flag-svg" viewBox="0 0 60 36" aria-hidden="true">
+          <rect width="60" height="36" fill="#012169"/>
+          <path d="M0 0L60 36M60 0L0 36" stroke="#FFFFFF" stroke-width="7.2"/>
+          <path d="M0 0L60 36M60 0L0 36" stroke="#C8102E" stroke-width="4"/>
+          <path d="M30 0V36M0 18H60" stroke="#FFFFFF" stroke-width="11"/>
+          <path d="M30 0V36M0 18H60" stroke="#C8102E" stroke-width="6.5"/>
+        </svg>`,
+        de: `<svg class="flag-svg" viewBox="0 0 60 36" aria-hidden="true">
+          <rect width="60" height="12" y="0" fill="#000000"/>
+          <rect width="60" height="12" y="12" fill="#DD0000"/>
+          <rect width="60" height="12" y="24" fill="#FFCE00"/>
+        </svg>`,
+        "pt-BR": `<svg class="flag-svg" viewBox="0 0 60 36" aria-hidden="true">
+          <rect width="60" height="36" fill="#009B3A"/>
+          <polygon points="30,4 54,18 30,32 6,18" fill="#FEDF00"/>
+          <circle cx="30" cy="18" r="8.2" fill="#002776"/>
+          <path d="M22.2 15.8C26.5 14.3 33.8 14.7 37.9 17.5" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>`
+      };
+
+      /* =================================================================
+         COMPLETE TRANSLATIONS (EN, DE, PT-BR)
+         ================================================================= */
+      const I18N = {
+        en: {
+          htmlLang: "en",
+          label: "English",
+          overview: "Everyone sits in a circle while the app secretly chooses the murderer. The murderer eliminates players by catching their eye and winking discreetly — if you get winked at, wait a few seconds and announce you're out! The remaining players try to spot and accuse the murderer before everyone is eliminated.",
+          reuseTitle: n => `Reuse Last Group (${n})`,
+          reuseSub: "Saved locally on this device",
+          btnUseGroup: "Use This Group",
+          btnClear: "Clear",
+          playersLabel: "Number of Players",
+          playersRange: "3 to 15 players",
+          murderersLabel: "Murderers",
+          roleSummary: (m, inn) => `${m} ${m === 1 ? "Murderer" : "Murderers"} · ${inn} ${inn === 1 ? "Innocent" : "Innocents"}`,
+          showAllies: "Show fellow Murderers",
+          showAlliesSub: "When 2+ Murderers, they see each other during reveal",
+          showAlliesSingleNote: "Only active when 2 or more Murderers are selected",
+          shuffleOrder: "Shuffle role reveal order",
+          shuffleOrderSub: "Randomize turn order before revealing roles",
+          goSelfies: "Start Selfie Check-In",
+          privacyNote: "All selfies stay strictly on this device.",
+          playerDefault: n => `Player ${n}`,
+          selfieProgress: (i, t) => `Player ${i} of ${t}`,
+          selfieRetaking: n => `Retaking Player ${n}`,
+          backToSetup: "Back",
+          selfieHeading: n => `Player ${n} — Take Your Selfie`,
+          selfieSub: "Center your face, snap a photo, then pass to the next player.",
+          flip: "Flip",
+          namePlaceholder: n => `Name (default: Player ${n})`,
+          snapSelfie: "Snap Selfie",
+          retake: "Retake",
+          nextPlayer: "Next Player",
+          finishLineup: "Finish Lineup",
+          saveReturn: "Save & Return",
+          uploadInstead: "Take / Upload Photo",
+          skipPhoto: "Skip Photo (Use Number)",
+          fallbackUpload: "Take / Upload Photo",
+          fallbackUnsupported: "Live camera isn't available here. Take or upload a photo below.",
+          fallbackDenied: "Camera access was blocked or denied. Take or upload a photo below.",
+          toastCamNotReady: "Camera not ready yet — try Take / Upload Photo.",
+          toastBadImg: "Could not load that image.",
+          toastStorageFull: "Storage full — keeping group for this session.",
+          toastSavedCleared: "Saved group cleared.",
+          toastMaxPlayers: "Maximum 15 players reached.",
+          lineupTitle: "Lineup Ready",
+          lineupPill: (p, m) => `${p} Players · ${m} ${m === 1 ? "Murderer" : "Murderers"}`,
+          lineupSub: "Tap any player to rename them or retake/upload their selfie.",
+          startReveal: "Deal Roles & Start",
+          addPlayer: "Add Player",
+          backSetupBtn: "Back to Setup",
+          editPlayerTitle: n => `Edit Player ${n}`,
+          editNamePlaceholder: n => `Player ${n}`,
+          editRetake: "Retake",
+          editUpload: "Upload",
+          editClearPhoto: "Clear Photo",
+          cancel: "Cancel",
+          save: "Save",
+          setupShort: "Setup",
+          passProgress: (i, t) => `${i} of ${t}`,
+          passHeading: name => `Pass the phone to ${name}`,
+          passPrompt: name => `Make sure only ${name} is looking at the screen`,
+          revealMyRole: "Tap to Reveal My Role",
+          murdererTitle: "You are a MURDERER",
+          innocentTitle: "NOT a Murderer",
+          murdererDesc: "Catch players' eyes and wink secretly to eliminate them. Don't get caught!",
+          innocentDesc: "Watch everyone closely for secret winks. If winked at, wait a few seconds and say you're out!",
+          fellowMurderers: "Your Fellow Murderers",
+          hideNext: "Hide Role & Next Player",
+          hideStartGame: "Hide Role & Start Game",
+          discussTitle: "Play & Discuss",
+          discussPill: (p, m) => `${p} Players · ${m} ${m === 1 ? "Murderer" : "Murderers"} Hidden`,
+          discussSub: "Tap a player to cycle status: In Play → Winked Out → Suspect → Cleared.",
+          timerLabel: "Discussion Timer",
+          timerStart: "Start",
+          timerPause: "Pause",
+          timerReset: "Reset",
+          toastTimesUp: "Time's up! Accuse the Murderer.",
+          statusInPlay: "In Play",
+          statusWinkedOut: "Winked Out",
+          statusSuspect: "Suspect",
+          statusCleared: "Cleared",
+          revealMurderers: m => (m === 1 ? "Reveal Murderer" : "Reveal Murderers"),
+          tapAgainConfirm: "Tap again to confirm reveal",
+          resultsTitle: "Round Reveal",
+          resultsSubtitle: names => names.length === 1 ? `The Murderer was ${names[0]}.` : `The Murderers were ${names.join(", ")}.`,
+          resultsMurderers: m => (m === 1 ? "Murderer" : "Murderers"),
+          resultsInnocents: "Innocents",
+          badgeMurderer: "Murderer",
+          badgeInnocent: "Innocent",
+          playAgain: "Play Again (Same Group)",
+          editRetakeSelfies: "Edit / Retake Selfies",
+          newGame: "New Game",
+          confirmBackTitle: "Return to Setup?",
+          confirmBackBody: "Current round progress will be cleared.",
+          confirmSelfieBackBody: "Captured selfies for this unfinished group will be discarded.",
+          confirmStay: "Stay",
+          confirmOk: "Confirm",
+          noPhoto: "No Photo"
+        },
+        de: {
+          htmlLang: "de",
+          label: "Deutsch",
+          overview: "Alle sitzen im Kreis, während die App heimlich den Mörder bestimmt. Ein Mörder schaltet andere durch kurzen Blickkontakt und ein geheimes Zwinkern aus – wer angezwinkert wird, wartet ein paar Sekunden und gibt bekannt, ausgeschieden zu sein! Alle anderen versuchen, den Mörder zu entlarven, bevor alle raus sind.",
+          reuseTitle: n => `Letzte Gruppe nutzen (${n})`,
+          reuseSub: "Lokal auf diesem Gerät gespeichert",
+          btnUseGroup: "Gruppe übernehmen",
+          btnClear: "Löschen",
+          playersLabel: "Anzahl Spieler",
+          playersRange: "3 bis 15 Spieler",
+          murderersLabel: "Mörder",
+          roleSummary: (m, inn) => `${m} Mörder · ${inn} Unschuldig`,
+          showAllies: "Andere Mörder zeigen",
+          showAlliesSub: "Bei 2+ Mördern sehen sie sich gegenseitig",
+          showAlliesSingleNote: "Nur aktiv bei 2 oder mehr Mördern",
+          shuffleOrder: "Reihenfolge mischen",
+          shuffleOrderSub: "Zufällige Reihenfolge beim Aufdecken",
+          goSelfies: "Selfies starten",
+          privacyNote: "Alle Selfies bleiben sicher auf diesem Gerät.",
+          playerDefault: n => `Spieler ${n}`,
+          selfieProgress: (i, t) => `Spieler ${i} von ${t}`,
+          selfieRetaking: n => `Foto neu: Spieler ${n}`,
+          backToSetup: "Zurück",
+          selfieHeading: n => `Spieler ${n} — Mach dein Selfie`,
+          selfieSub: "Gesicht zentrieren, Foto machen und dann weitergeben.",
+          flip: "Wechseln",
+          namePlaceholder: n => `Name (Standard: Spieler ${n})`,
+          snapSelfie: "Foto machen",
+          retake: "Nochmal",
+          nextPlayer: "Nächster Spieler",
+          finishLineup: "Gruppe fertig",
+          saveReturn: "Speichern & zurück",
+          uploadInstead: "Foto aufnehmen / wählen",
+          skipPhoto: "Ohne Foto (Nummer)",
+          fallbackUpload: "Foto aufnehmen / wählen",
+          fallbackUnsupported: "Live-Kamera ist hier nicht verfügbar. Lade unten ein Foto hoch.",
+          fallbackDenied: "Kamerazugriff wurde verweigert. Lade unten ein Foto hoch.",
+          toastCamNotReady: "Kamera noch nicht bereit — nutze Foto aufnehmen / wählen.",
+          toastBadImg: "Bild konnte nicht geladen werden.",
+          toastStorageFull: "Speicher voll — Gruppe bleibt für diese Sitzung erhalten.",
+          toastSavedCleared: "Gespeicherte Gruppe gelöscht.",
+          toastMaxPlayers: "Maximal 15 Spieler erreicht.",
+          lineupTitle: "Gruppe bereit",
+          lineupPill: (p, m) => `${p} Spieler · ${m} Mörder`,
+          lineupSub: "Tippe auf jemanden, um den Namen oder das Foto zu ändern.",
+          startReveal: "Rollen verteilen & starten",
+          addPlayer: "Spieler +",
+          backSetupBtn: "Zum Setup",
+          editPlayerTitle: n => `Spieler ${n} bearbeiten`,
+          editNamePlaceholder: n => `Spieler ${n}`,
+          editRetake: "Neu",
+          editUpload: "Hochladen",
+          editClearPhoto: "Entfernen",
+          cancel: "Abbrechen",
+          save: "Speichern",
+          setupShort: "Setup",
+          passProgress: (i, t) => `${i} von ${t}`,
+          passHeading: name => `Gib das Handy an ${name}`,
+          passPrompt: name => `Achte darauf, dass nur ${name} auf den Bildschirm schaut`,
+          revealMyRole: "Tippen, um Rolle zu sehen",
+          murdererTitle: "Du bist ein MÖRDER",
+          innocentTitle: "Kein Mörder",
+          murdererDesc: "Suche Blickkontakt und zwinkere heimlich, um andere auszuschalten. Lass dich nicht erwischen!",
+          innocentDesc: "Beobachte alle genau auf geheimes Zwinkern. Wirst du angezwinkert, warte kurz und sag, dass du raus bist!",
+          fellowMurderers: "Deine Mörder-Partner",
+          hideNext: "Verbergen & nächster Spieler",
+          hideStartGame: "Verbergen & Spiel starten",
+          discussTitle: "Spielen & Diskutieren",
+          discussPill: (p, m) => `${p} Spieler · ${m} Mörder versteckt`,
+          discussSub: "Tippen für Status: Im Spiel → Angezwinkert → Verdächtig → Sicher.",
+          timerLabel: "Diskussions-Timer",
+          timerStart: "Start",
+          timerPause: "Pause",
+          timerReset: "Reset",
+          toastTimesUp: "Zeit um! Entlarvt den Mörder.",
+          statusInPlay: "Im Spiel",
+          statusWinkedOut: "Raus",
+          statusSuspect: "Verdächtig",
+          statusCleared: "Sicher",
+          revealMurderers: () => "Mörder aufdecken",
+          tapAgainConfirm: "Nochmal tippen zum Bestätigen",
+          resultsTitle: "Auflösung",
+          resultsSubtitle: names => names.length === 1 ? `Der Mörder war ${names[0]}.` : `Die Mörder waren ${names.join(", ")}.`,
+          resultsMurderers: () => "Mörder",
+          resultsInnocents: "Unschuldig",
+          badgeMurderer: "Mörder",
+          badgeInnocent: "Unschuldig",
+          playAgain: "Nochmal spielen (gleiche Gruppe)",
+          editRetakeSelfies: "Selfies bearbeiten",
+          newGame: "Neues Spiel",
+          confirmBackTitle: "Zurück zum Setup?",
+          confirmBackBody: "Der aktuelle Rundenfortschritt wird zurückgesetzt.",
+          confirmSelfieBackBody: "Die bisherigen Selfies werden verworfen.",
+          confirmStay: "Bleiben",
+          confirmOk: "Bestätigen",
+          noPhoto: "Kein Foto"
+        },
+        "pt-BR": {
+          htmlLang: "pt-BR",
+          label: "Português (BR)",
+          overview: "Todos sentam em círculo enquanto o app escolhe secretamente o assassino. O assassino elimina os outros olhando nos olhos e piscando discretamente — se piscarem para você, espere alguns segundos e avise que saiu! Os outros tentam descobrir e acusar o assassino antes que todos sejam eliminados.",
+          reuseTitle: n => `Usar último grupo (${n})`,
+          reuseSub: "Salvo localmente neste aparelho",
+          btnUseGroup: "Usar este grupo",
+          btnClear: "Limpar",
+          playersLabel: "Número de jogadores",
+          playersRange: "3 a 15 jogadores",
+          murderersLabel: "Assassinos",
+          roleSummary: (m, inn) => `${m} ${m === 1 ? "Assassino" : "Assassinos"} · ${inn} ${inn === 1 ? "Inocente" : "Inocentes"}`,
+          showAllies: "Mostrar outros Assassinos",
+          showAlliesSub: "Com 2+ Assassinos, eles veem os colegas na revelação",
+          showAlliesSingleNote: "Ativo apenas com 2 ou mais Assassinos",
+          shuffleOrder: "Embaralhar ordem",
+          shuffleOrderSub: "Sortear a ordem antes de revelar os papéis",
+          goSelfies: "Começar selfies",
+          privacyNote: "Todas as selfies ficam apenas neste aparelho.",
+          playerDefault: n => `Jogador ${n}`,
+          selfieProgress: (i, t) => `Jogador ${i} de ${t}`,
+          selfieRetaking: n => `Refazer foto: Jogador ${n}`,
+          backToSetup: "Voltar",
+          selfieHeading: n => `Jogador ${n} — Tire sua selfie`,
+          selfieSub: "Centralize o rosto, tire a foto e passe para o próximo.",
+          flip: "Virar",
+          namePlaceholder: n => `Nome (padrão: Jogador ${n})`,
+          snapSelfie: "Tirar selfie",
+          retake: "Refazer",
+          nextPlayer: "Próximo jogador",
+          finishLineup: "Concluir grupo",
+          saveReturn: "Salvar e voltar",
+          uploadInstead: "Tirar / Enviar foto",
+          skipPhoto: "Pular foto (usar número)",
+          fallbackUpload: "Tirar / Enviar foto",
+          fallbackUnsupported: "A câmera ao vivo não está disponível aqui. Envie uma foto abaixo.",
+          fallbackDenied: "O acesso à câmera foi negado. Envie uma foto abaixo.",
+          toastCamNotReady: "Câmera não está pronta — use Tirar / Enviar foto.",
+          toastBadImg: "Não foi possível carregar essa imagem.",
+          toastStorageFull: "Memória cheia — mantendo o grupo nesta sessão.",
+          toastSavedCleared: "Grupo salvo removido.",
+          toastMaxPlayers: "Máximo de 15 jogadores atingido.",
+          lineupTitle: "Grupo pronto",
+          lineupPill: (p, m) => `${p} jogadores · ${m} ${m === 1 ? "Assassino" : "Assassinos"}`,
+          lineupSub: "Toque em qualquer jogador para mudar o nome ou a selfie.",
+          startReveal: "Distribuir papéis e começar",
+          addPlayer: "Adicionar +",
+          backSetupBtn: "Voltar ao início",
+          editPlayerTitle: n => `Editar Jogador ${n}`,
+          editNamePlaceholder: n => `Jogador ${n}`,
+          editRetake: "Refazer",
+          editUpload: "Enviar",
+          editClearPhoto: "Remover",
+          cancel: "Cancelar",
+          save: "Salvar",
+          setupShort: "Início",
+          passProgress: (i, t) => `${i} de ${t}`,
+          passHeading: name => `Passe o celular para ${name}`,
+          passPrompt: name => `Garanta que apenas ${name} esteja olhando para a tela`,
+          revealMyRole: "Toque para ver meu papel",
+          murdererTitle: "Você é o ASSASSINO",
+          innocentTitle: "Não é o Assassino",
+          murdererDesc: "Olhe nos olhos e pisque secretamente para eliminar os outros. Não seja pego!",
+          innocentDesc: "Observe todos com atenção. Se piscarem para você, espere alguns segundos e diga que saiu!",
+          fellowMurderers: "Seus colegas Assassinos",
+          hideNext: "Esconder e próximo jogador",
+          hideStartGame: "Esconder e começar jogo",
+          discussTitle: "Jogar e Conversar",
+          discussPill: (p, m) => `${p} jogadores · ${m} ${m === 1 ? "Assassino escondido" : "Assassinos escondidos"}`,
+          discussSub: "Toque para alternar: Em jogo → Piscado → Suspeito → Seguro.",
+          timerLabel: "Cronômetro",
+          timerStart: "Iniciar",
+          timerPause: "Pausar",
+          timerReset: "Zerar",
+          toastTimesUp: "Tempo esgotado! Acusem o Assassino.",
+          statusInPlay: "Em jogo",
+          statusWinkedOut: "Eliminado",
+          statusSuspect: "Suspeito",
+          statusCleared: "Seguro",
+          revealMurderers: m => (m === 1 ? "Revelar Assassino" : "Revelar Assassinos"),
+          tapAgainConfirm: "Toque novamente para confirmar",
+          resultsTitle: "Resultado final",
+          resultsSubtitle: names => names.length === 1 ? `O Assassino era ${names[0]}.` : `Os Assassinos eram ${names.join(", ")}.`,
+          resultsMurderers: m => (m === 1 ? "Assassino" : "Assassinos"),
+          resultsInnocents: "Inocentes",
+          badgeMurderer: "Assassino",
+          badgeInnocent: "Inocente",
+          playAgain: "Jogar de novo (mesmo grupo)",
+          editRetakeSelfies: "Editar / Refazer selfies",
+          newGame: "Novo jogo",
+          confirmBackTitle: "Voltar ao início?",
+          confirmBackBody: "O progresso desta rodada será apagado.",
+          confirmSelfieBackBody: "As selfies deste grupo inacabado serão descartadas.",
+          confirmStay: "Ficar",
+          confirmOk: "Confirmar",
+          noPhoto: "Sem foto"
+        }
+      };
+
+      /* =================================================================
+         CONSTANTS & APPLICATION STATE
+         ================================================================= */
+      const LANG_STORAGE_KEY = "wink_murder_lang_v1";
+      const GROUP_STORAGE_KEY = "wink_murder_group_v1";
+      const MIN_PLAYERS = 3;
+      const MAX_PLAYERS = 15;
+      const DEFAULT_PLAYERS = 4;
+      const CAPTURE_SIZE = 420;
+      const CAPTURE_QUALITY = 0.82;
+
+      const STATUS_ORDER = ["in_play", "winked_out", "suspect", "cleared"];
+
+      const state = {
+        lang: "en",
+        activeScreen: "screen-setup",
+        setup: {
+          playerCount: DEFAULT_PLAYERS,
+          murdererCount: 1,
+          showFellowMurderers: true,
+          shuffleOrder: false
+        },
+        players: [], // { id, num, name, isDefaultName, photoDataUrl }
+        savedGroup: null,
+        selfie: {
+          index: 0,
+          returnToLineup: false,
+          facingMode: "user",
+          stream: null,
+          cameraActive: false,
+          capturedDataUrl: null,
+          fallbackReason: "unsupported"
+        },
+        round: {
+          orderIds: [],
+          roles: {},   // id -> 'murderer' | 'innocent'
+          statuses: {}, // id -> 'in_play' | 'winked_out' | 'suspect' | 'cleared'
+          currentIndex: 0,
+          revealCooldown: false,
+          revealArmed: false,
+          revealArmTimer: null
+        },
+        timer: {
+          durationSec: 180,
+          remainingSec: 180,
+          running: false,
+          intervalId: null
+        },
+        editModal: {
+          playerId: null,
+          pendingPhoto: undefined
+        },
+        confirm: {
+          titleKey: "confirmBackTitle",
+          bodyKey: "confirmBackBody",
+          callback: null
+        }
+      };
+
+      const $ = id => document.getElementById(id);
+      const t = () => I18N[state.lang] || I18N.en;
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const maxMurderersFor = count => Math.max(1, Math.min(3, Math.floor((count - 1) / 2)));
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function getDisplayName(player) {
+        if (player && !player.isDefaultName && player.name && player.name.trim()) {
+          return player.name.trim();
+        }
+        return t().playerDefault(player.num);
+      }
+
+      /* =================================================================
+         TOAST & CONFIRM MODAL
+         ================================================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      function askConfirm(titleKey, bodyKey, callback) {
+        state.confirm.titleKey = titleKey;
+        state.confirm.bodyKey = bodyKey;
+        state.confirm.callback = callback;
+        updateConfirmText();
+        $("confirm-modal").classList.add("open");
+      }
+
+      function updateConfirmText() {
+        const dict = t();
+        $("confirm-title").textContent = dict[state.confirm.titleKey] || dict.confirmBackTitle;
+        $("confirm-body").textContent = dict[state.confirm.bodyKey] || dict.confirmBackBody;
+        $("btn-confirm-cancel").textContent = dict.confirmStay;
+        $("btn-confirm-ok").textContent = dict.confirmOk;
+      }
+
+      function closeConfirm() {
+        $("confirm-modal").classList.remove("open");
+        state.confirm.callback = null;
+      }
+
+      /* =================================================================
+         FAIR CRYPTO SHUFFLE & WEB AUDIO BELL CHIME
+         ================================================================= */
+      function secureShuffle(list) {
+        const arr = list.slice();
+        const rand = new Uint32Array(arr.length);
+        if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+          window.crypto.getRandomValues(rand);
+        } else {
+          for (let i = 0; i < rand.length; i++) {
+            rand[i] = Math.floor(Math.random() * 0xffffffff);
+          }
+        }
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = rand[i] % (i + 1);
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function playBellChime() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.001, now + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.14 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.56);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.14);
+            osc.stop(now + i * 0.14 + 0.6);
+          });
+        } catch (e) {}
+      }
+
+      /* =================================================================
+         SAFE LOCALSTORAGE PERSISTENCE
+         ================================================================= */
+      function loadLang() {
+        try {
+          const saved = localStorage.getItem(LANG_STORAGE_KEY);
+          if (saved && I18N[saved]) state.lang = saved;
+        } catch (e) {}
+      }
+
+      function setLang(code) {
+        if (!I18N[code]) return;
+        state.lang = code;
+        try { localStorage.setItem(LANG_STORAGE_KEY, code); } catch (e) {}
+        closeLangMenu();
+        applyLanguage();
+      }
+
+      function saveGroupToStorage() {
+        try {
+          const payload = {
+            players: state.players.map(p => ({
+              id: p.id,
+              num: p.num,
+              name: p.isDefaultName ? "" : p.name,
+              isDefaultName: Boolean(p.isDefaultName),
+              photoDataUrl: p.photoDataUrl || null
+            })),
+            settings: { ...state.setup }
+          };
+          localStorage.setItem(GROUP_STORAGE_KEY, JSON.stringify(payload));
+          state.savedGroup = payload;
+        } catch (e) {
+          showToast(t().toastStorageFull);
+        }
+      }
+
+      function loadGroupFromStorage() {
+        try {
+          const raw = localStorage.getItem(GROUP_STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.players) && parsed.players.length >= MIN_PLAYERS) {
+            state.savedGroup = parsed;
+            if (parsed.settings) {
+              const pc = clamp(Number(parsed.settings.playerCount) || DEFAULT_PLAYERS, MIN_PLAYERS, MAX_PLAYERS);
+              state.setup.playerCount = pc;
+              state.setup.murdererCount = clamp(Number(parsed.settings.murdererCount) || 1, 1, maxMurderersFor(pc));
+              state.setup.showFellowMurderers = parsed.settings.showFellowMurderers !== false;
+              state.setup.shuffleOrder = Boolean(parsed.settings.shuffleOrder);
+            }
+          }
+        } catch (e) {
+          state.savedGroup = null;
+        }
+      }
+
+      function clearSavedGroup() {
+        try { localStorage.removeItem(GROUP_STORAGE_KEY); } catch (e) {}
+        state.savedGroup = null;
+        renderSetup();
+        showToast(t().toastSavedCleared);
+      }
+
+      /* =================================================================
+         LANGUAGE PICKER UI & IN-PLACE RE-RENDER
+         ================================================================= */
+      function renderLangPicker() {
+        $("lang-trigger-flag").innerHTML = FLAGS[state.lang];
+        $("lang-menu").innerHTML = Object.keys(I18N).map(code => {
+          const active = code === state.lang;
+          return `
+            <button type="button" class="lang-option ${active ? "active" : ""}" role="option" aria-selected="${active}" data-lang="${code}">
+              ${FLAGS[code]}
+              <span class="lang-option-label">${I18N[code].label}</span>
+              <svg class="lang-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="4 10.5 8 14.5 16 6" />
+              </svg>
+            </button>
+          `;
+        }).join("");
+      }
+
+      function toggleLangMenu() {
+        const open = $("lang-menu").classList.toggle("open");
+        $("lang-trigger").setAttribute("aria-expanded", String(open));
+      }
+
+      function closeLangMenu() {
+        $("lang-menu").classList.remove("open");
+        $("lang-trigger").setAttribute("aria-expanded", "false");
+      }
+
+      function applyLanguage() {
+        const dict = t();
+        document.documentElement.lang = dict.htmlLang;
+        document.title = "Wink Murder";
+        $("app-title").textContent = "Wink Murder";
+        renderLangPicker();
+        updateConfirmText();
+        renderSetup();
+
+        if (state.activeScreen === "screen-selfie") {
+          refreshSelfieTexts();
+        } else if (state.activeScreen === "screen-lineup") {
+          renderLineup();
+        } else if (state.activeScreen === "screen-pass") {
+          renderPassScreen();
+        } else if (state.activeScreen === "screen-reveal") {
+          renderRevealScreen(true);
+        } else if (state.activeScreen === "screen-discuss") {
+          renderDiscussScreen(true);
+        } else if (state.activeScreen === "screen-results") {
+          renderResultsScreen();
+        }
+
+        if ($("edit-modal").classList.contains("open") && state.editModal.playerId) {
+          const p = state.players.find(item => item.id === state.editModal.playerId);
+          if (p) updateEditModalTexts(p);
+        }
+      }
+
+      /* =================================================================
+         PORTRAIT & PROGRESS HELPERS
+         ================================================================= */
+      function renderPortraitHtml(player, fontSize = "1.35rem", showNoPhotoLabel = true) {
+        if (player.photoDataUrl) {
+          return `<img src="${player.photoDataUrl}" alt="${escapeHtml(getDisplayName(player))}" />`;
+        }
+        return `
+          <div class="num-badge">
+            <span class="num-badge-val" style="font-size:${fontSize};">#${player.num}</span>
+            ${showNoPhotoLabel ? `<span style="font-size:0.62rem; font-weight:700; color:var(--text-dim); text-transform:uppercase; margin-top:4px;">${escapeHtml(t().noPhoto)}</span>` : ""}
+          </div>
+        `;
+      }
+
+      function renderProgressDots(id, activeIdx, total) {
+        const cap = Math.min(total, 15);
+        let html = "";
+        for (let i = 0; i < cap; i++) {
+          const cls = i < activeIdx ? "dot done" : i === activeIdx ? "dot active" : "dot";
+          html += `<span class="${cls}"></span>`;
+        }
+        $(id).innerHTML = html;
+      }
+
+      function showScreen(screenId) {
+        if (screenId !== "screen-selfie") {
+          stopCameraStream();
+        }
+        state.activeScreen = screenId;
+        document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+        const target = $(screenId);
+        if (target) target.classList.add("active");
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+
+      /* =================================================================
+         CAMERA STREAM & 420×420 CENTER-CROP
+         ================================================================= */
+      function stopCameraStream() {
+        if (state.selfie.stream) {
+          try { state.selfie.stream.getTracks().forEach(track => track.stop()); } catch (e) {}
+          state.selfie.stream = null;
+        }
+        const video = $("camera-video");
+        if (video) video.srcObject = null;
+        state.selfie.cameraActive = false;
+      }
+
+      function showCameraFallback(reason) {
+        stopCameraStream();
+        state.selfie.fallbackReason = reason;
+        $("camera-video").classList.add("hidden");
+        $("camera-guides").classList.add("hidden");
+        $("btn-flip-camera").classList.add("hidden");
+        $("selfie-preview-img").classList.add("hidden");
+        $("camera-fallback-msg").textContent = reason === "denied" ? t().fallbackDenied : t().fallbackUnsupported;
+        $("camera-fallback").classList.remove("hidden");
+        $("selfie-live-controls").classList.add("hidden");
+        $("selfie-preview-controls").classList.add("hidden");
+      }
+
+      async function startCamera() {
+        stopCameraStream();
+        $("selfie-preview-img").classList.add("hidden");
+        $("camera-fallback").classList.add("hidden");
+        $("selfie-preview-controls").classList.add("hidden");
+
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+          showCameraFallback("unsupported");
+          return;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: state.selfie.facingMode,
+              width: { ideal: 640 },
+              height: { ideal: 640 }
+            },
+            audio: false
+          });
+          state.selfie.stream = stream;
+          state.selfie.cameraActive = true;
+
+          const video = $("camera-video");
+          video.srcObject = stream;
+          video.classList.toggle("camera-mirror", state.selfie.facingMode === "user");
+          video.classList.remove("hidden");
+          $("camera-guides").classList.remove("hidden");
+          $("btn-flip-camera").classList.remove("hidden");
+          $("selfie-live-controls").classList.remove("hidden");
+        } catch (err) {
+          showCameraFallback("denied");
+        }
+      }
+
+      function cropToSquareDataUrl(sourceEl, w, h, mirrorX) {
+        const canvas = document.createElement("canvas");
+        canvas.width = CAPTURE_SIZE;
+        canvas.height = CAPTURE_SIZE;
+        const ctx = canvas.getContext("2d");
+        const side = Math.min(w, h);
+        const sx = (w - side) / 2;
+        const sy = (h - side) / 2;
+
+        ctx.save();
+        if (mirrorX) {
+          ctx.translate(CAPTURE_SIZE, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(sourceEl, sx, sy, side, side, 0, 0, CAPTURE_SIZE, CAPTURE_SIZE);
+        ctx.restore();
+
+        return canvas.toDataURL("image/jpeg", CAPTURE_QUALITY);
+      }
+
+      function fileToCroppedDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const dataUrl = cropToSquareDataUrl(img, img.naturalWidth || img.width, img.naturalHeight || img.height, false);
+              URL.revokeObjectURL(url);
+              resolve(dataUrl);
+            } catch (e) {
+              URL.revokeObjectURL(url);
+              reject(e);
+            }
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("decode_error"));
+          };
+          img.src = url;
+        });
+      }
+
+      function showCapturedPreview(dataUrl) {
+        stopCameraStream();
+        state.selfie.capturedDataUrl = dataUrl;
+        $("camera-video").classList.add("hidden");
+        $("camera-guides").classList.add("hidden");
+        $("btn-flip-camera").classList.add("hidden");
+        $("camera-fallback").classList.add("hidden");
+
+        const img = $("selfie-preview-img");
+        img.src = dataUrl;
+        img.classList.remove("hidden");
+
+        $("selfie-live-controls").classList.add("hidden");
+        $("selfie-preview-controls").classList.remove("hidden");
+        refreshSelfieTexts();
+      }
+
+      /* =================================================================
+         VIEW 1: SETUP
+         ================================================================= */
+      function renderSetup() {
+        const dict = t();
+        const pc = clamp(state.setup.playerCount, MIN_PLAYERS, MAX_PLAYERS);
+        const maxM = maxMurderersFor(pc);
+        state.setup.playerCount = pc;
+        state.setup.murdererCount = clamp(state.setup.murdererCount, 1, maxM);
+        const mc = state.setup.murdererCount;
+        const inn = pc - mc;
+
+        $("setup-overview").textContent = dict.overview;
+
+        $("lbl-players-count").textContent = dict.playersLabel;
+        $("lbl-players-range").textContent = dict.playersRange;
+        $("player-count-val").textContent = String(pc);
+        $("btn-players-minus").disabled = pc <= MIN_PLAYERS;
+        $("btn-players-plus").disabled = pc >= MAX_PLAYERS;
+
+        $("lbl-murderers-count").textContent = dict.murderersLabel;
+        $("setup-role-summary").textContent = dict.roleSummary(mc, inn);
+        $("murderer-count-val").textContent = String(mc);
+        $("btn-murderers-minus").disabled = mc <= 1;
+        $("btn-murderers-plus").disabled = mc >= maxM;
+
+        $("lbl-show-allies").textContent = dict.showAllies;
+        $("lbl-show-allies-sub").textContent = mc < 2 ? dict.showAlliesSingleNote : dict.showAlliesSub;
+        $("toggle-allies").setAttribute("aria-checked", String(state.setup.showFellowMurderers));
+        $("row-show-allies").classList.toggle("is-dimmed", mc < 2);
+
+        $("lbl-shuffle-order").textContent = dict.shuffleOrder;
+        $("lbl-shuffle-order-sub").textContent = dict.shuffleOrderSub;
+        $("toggle-shuffle").setAttribute("aria-checked", String(state.setup.shuffleOrder));
+
+        $("btn-go-selfies-text").textContent = dict.goSelfies;
+        $("setup-privacy-note").textContent = dict.privacyNote;
+
+        const reuseCard = $("reuse-card");
+        if (state.savedGroup && Array.isArray(state.savedGroup.players) && state.savedGroup.players.length >= MIN_PLAYERS) {
+          reuseCard.classList.remove("hidden");
+          $("reuse-title").textContent = dict.reuseTitle(state.savedGroup.players.length);
+          $("reuse-sub").textContent = dict.reuseSub;
+          $("btn-reuse-group").textContent = dict.btnUseGroup;
+          $("btn-clear-group").textContent = dict.btnClear;
+          $("reuse-thumbs").innerHTML = state.savedGroup.players.slice(0, 5).map(p => {
+            if (p.photoDataUrl) return `<img src="${p.photoDataUrl}" alt="" />`;
+            return `<div class="thumb-num">#${p.num}</div>`;
+          }).join("");
+        } else {
+          reuseCard.classList.add("hidden");
+        }
+      }
+
+      /* =================================================================
+         VIEW 2: SELFIE CHECK-IN
+         ================================================================= */
+      function startSelfieFlow() {
+        state.players = Array.from({ length: state.setup.playerCount }, (_, i) => ({
+          id: `p${i + 1}`,
+          num: i + 1,
+          name: "",
+          isDefaultName: true,
+          photoDataUrl: null
+        }));
+        state.selfie.index = 0;
+        state.selfie.returnToLineup = false;
+        showScreen("screen-selfie");
+        renderSelfieStep();
+      }
+
+      function refreshSelfieTexts() {
+        const dict = t();
+        const total = state.players.length;
+        const idx = state.selfie.index;
+        const p = state.players[idx];
+        if (!p) return;
+
+        $("selfie-progress-label").textContent = state.selfie.returnToLineup
+          ? dict.selfieRetaking(p.num)
+          : dict.selfieProgress(idx + 1, total);
+        $("btn-selfie-back").textContent = dict.backToSetup;
+        $("selfie-heading").textContent = dict.selfieHeading(p.num);
+        $("selfie-sub").textContent = dict.selfieSub;
+        $("btn-flip-text").textContent = dict.flip;
+        $("btn-snap-text").textContent = dict.snapSelfie;
+        $("btn-retake-selfie").textContent = dict.retake;
+        $("lbl-upload-instead").textContent = dict.uploadInstead;
+        $("btn-skip-photo").textContent = dict.skipPhoto;
+        $("lbl-fallback-upload").textContent = dict.fallbackUpload;
+        $("camera-fallback-msg").textContent = state.selfie.fallbackReason === "denied"
+          ? dict.fallbackDenied
+          : dict.fallbackUnsupported;
+
+        const isLast = idx >= total - 1;
+        $("btn-save-next-selfie").textContent = state.selfie.returnToLineup
+          ? dict.saveReturn
+          : isLast
+          ? dict.finishLineup
+          : dict.nextPlayer;
+
+        const nameInput = $("selfie-name-input");
+        nameInput.placeholder = dict.namePlaceholder(p.num);
+        if (p.isDefaultName && document.activeElement !== nameInput) {
+          nameInput.value = dict.playerDefault(p.num);
+        }
+      }
+
+      function renderSelfieStep() {
+        const total = state.players.length;
+        const idx = state.selfie.index;
+        const p = state.players[idx];
+        if (!p) return;
+
+        state.selfie.capturedDataUrl = null;
+        $("selfie-progress-fill").style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+        renderProgressDots("selfie-progress-dots", idx, total);
+
+        $("selfie-name-input").value = p.isDefaultName ? t().playerDefault(p.num) : p.name;
+        $("input-selfie-fallback").value = "";
+        $("input-selfie-link").value = "";
+
+        refreshSelfieTexts();
+        startCamera();
+      }
+
+      function commitSelfieAndAdvance(photoDataUrl) {
+        const p = state.players[state.selfie.index];
+        if (!p) return;
+
+        const raw = $("selfie-name-input").value.trim();
+        const defaultName = t().playerDefault(p.num);
+        if (raw && raw !== defaultName) {
+          p.name = raw;
+          p.isDefaultName = false;
+        } else {
+          p.name = "";
+          p.isDefaultName = true;
+        }
+        p.photoDataUrl = photoDataUrl;
+        stopCameraStream();
+
+        if (state.selfie.returnToLineup) {
+          state.selfie.returnToLineup = false;
+          saveGroupToStorage();
+          renderLineup();
+          showScreen("screen-lineup");
+          return;
+        }
+
+        if (state.selfie.index < state.players.length - 1) {
+          state.selfie.index += 1;
+          renderSelfieStep();
+        } else {
+          saveGroupToStorage();
+          renderLineup();
+          showScreen("screen-lineup");
+        }
+      }
+
+      /* =================================================================
+         VIEW 3: LINEUP READY
+         ================================================================= */
+      function renderLineup() {
+        const dict = t();
+        const pc = state.players.length;
+        const mc = clamp(state.setup.murdererCount, 1, maxMurderersFor(pc));
+        state.setup.playerCount = pc;
+        state.setup.murdererCount = mc;
+
+        $("lineup-title").textContent = dict.lineupTitle;
+        $("lineup-summary-pill").textContent = dict.lineupPill(pc, mc);
+        $("lineup-sub").textContent = dict.lineupSub;
+        $("btn-start-reveal").textContent = dict.startReveal;
+        $("btn-add-player").textContent = dict.addPlayer;
+        $("btn-add-player").disabled = pc >= MAX_PLAYERS;
+        $("btn-lineup-settings").textContent = dict.backSetupBtn;
+
+        $("lineup-grid").innerHTML = state.players.map(p => `
+          <button type="button" class="player-tile" data-edit-id="${p.id}">
+            <div class="portrait-box">${renderPortraitHtml(p, "1.35rem", true)}</div>
+            <span class="player-name">${escapeHtml(getDisplayName(p))}</span>
+          </button>
+        `).join("");
+      }
+
+      /* =================================================================
+         EDIT PLAYER MODAL
+         ================================================================= */
+      function updateEditModalTexts(p) {
+        const dict = t();
+        $("edit-modal-title").textContent = dict.editPlayerTitle(p.num);
+        $("edit-modal-name").placeholder = dict.editNamePlaceholder(p.num);
+        $("btn-edit-retake").textContent = dict.editRetake;
+        $("lbl-edit-upload").textContent = dict.editUpload;
+        $("btn-edit-clear-photo").textContent = dict.editClearPhoto;
+        $("btn-edit-cancel").textContent = dict.cancel;
+        $("btn-edit-save").textContent = dict.save;
+      }
+
+      function openEditModal(playerId) {
+        const p = state.players.find(item => item.id === playerId);
+        if (!p) return;
+        state.editModal.playerId = playerId;
+        state.editModal.pendingPhoto = undefined;
+        updateEditModalTexts(p);
+        $("edit-modal-name").value = p.isDefaultName ? t().playerDefault(p.num) : p.name;
+        $("edit-modal-portrait").innerHTML = renderPortraitHtml(p, "1.6rem", true);
+        $("input-edit-upload").value = "";
+        $("edit-modal").classList.add("open");
+      }
+
+      function closeEditModal() {
+        $("edit-modal").classList.remove("open");
+        state.editModal.playerId = null;
+        state.editModal.pendingPhoto = undefined;
+      }
+
+      /* =================================================================
+         VIEW 4 & 5: PASS PHONE & SECRET ROLE REVEAL
+         ================================================================= */
+      function startRoleRound() {
+        const ids = state.players.map(p => p.id);
+        const mc = clamp(state.setup.murdererCount, 1, maxMurderersFor(ids.length));
+
+        state.round.orderIds = state.setup.shuffleOrder ? secureShuffle(ids) : ids.slice();
+        const roleOrder = secureShuffle(ids);
+        const roles = {};
+        roleOrder.forEach((id, i) => {
+          roles[id] = i < mc ? "murderer" : "innocent";
+        });
+
+        state.round.roles = roles;
+        state.round.statuses = {};
+        ids.forEach(id => { state.round.statuses[id] = "in_play"; });
+        state.round.currentIndex = 0;
+
+        disarmRevealButton();
+        stopTimer();
+        resetTimer();
+        saveGroupToStorage();
+
+        renderPassScreen();
+        showScreen("screen-pass");
+      }
+
+      function renderPassScreen() {
+        const dict = t();
+        const total = state.round.orderIds.length;
+        const idx = state.round.currentIndex;
+        const player = state.players.find(p => p.id === state.round.orderIds[idx]);
+        if (!player) return;
+
+        const name = getDisplayName(player);
+        $("pass-progress-label").textContent = dict.passProgress(idx + 1, total);
+        $("pass-progress-fill").style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+        renderProgressDots("pass-progress-dots", idx, total);
+        $("btn-pass-setup").textContent = dict.setupShort;
+
+        $("pass-portrait").innerHTML = renderPortraitHtml(player, "3rem", true);
+        $("pass-player-name").textContent = dict.passHeading(name);
+        $("pass-privacy-prompt").textContent = dict.passPrompt(name);
+        $("btn-reveal-role-text").textContent = dict.revealMyRole;
+
+        $("role-card-mount").innerHTML = "";
+      }
+
+      function renderRevealScreen(skipCooldown) {
+        const dict = t();
+        const total = state.round.orderIds.length;
+        const idx = state.round.currentIndex;
+        const playerId = state.round.orderIds[idx];
+        const player = state.players.find(p => p.id === playerId);
+        if (!player) return;
+
+        const name = getDisplayName(player);
+        const isMurderer = state.round.roles[playerId] === "murderer";
+
+        $("reveal-progress-label").textContent = dict.passProgress(idx + 1, total);
+        $("reveal-progress-fill").style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+        renderProgressDots("reveal-progress-dots", idx, total);
+        $("btn-reveal-setup").textContent = dict.setupShort;
+
+        let alliesHtml = "";
+        if (isMurderer && state.setup.showFellowMurderers) {
+          const mates = state.players.filter(p => p.id !== playerId && state.round.roles[p.id] === "murderer");
+          if (mates.length > 0) {
+            alliesHtml = `
+              <div class="allies-strip">
+                <div class="section-label" style="color:#fca5a5;">${escapeHtml(dict.fellowMurderers)}</div>
+                <div class="allies-row">
+                  ${mates.map(m => `
+                    <div class="ally-chip">
+                      <div class="ally-avatar">${renderPortraitHtml(m, "0.95rem", false)}</div>
+                      <span class="player-name" style="font-size:0.68rem;">${escapeHtml(getDisplayName(m))}</span>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            `;
+          }
+        }
+
+        // Minimal line-art icon (eye/wink for Murderer, shield/check for Innocent)
+        const roleIcon = isMurderer
+          ? `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+               <path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6S2 12 2 12z"/>
+               <circle cx="12" cy="12" r="2.6" fill="#f87171"/>
+             </svg>`
+          : `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+               <polyline points="9 12 11 14 15 10"/>
+             </svg>`;
+
+        $("role-card-mount").innerHTML = `
+          <div class="role-card ${isMurderer ? "is-murderer" : "is-innocent"}">
+            <div class="role-avatar">${renderPortraitHtml(player, "1.6rem", false)}</div>
+            <div class="section-label" style="color:#d1d5db;">${escapeHtml(name)}</div>
+            ${roleIcon}
+            <h2 class="role-heading">${escapeHtml(isMurderer ? dict.murdererTitle : dict.innocentTitle)}</h2>
+            <p class="role-desc">${escapeHtml(isMurderer ? dict.murdererDesc : dict.innocentDesc)}</p>
+            ${alliesHtml}
+          </div>
+        `;
+
+        const isLast = idx >= total - 1;
+        const nextBtn = $("btn-hide-next");
+        nextBtn.textContent = isLast ? dict.hideStartGame : dict.hideNext;
+
+        if (!skipCooldown) {
+          state.round.revealCooldown = true;
+          nextBtn.disabled = true;
+          setTimeout(() => {
+            state.round.revealCooldown = false;
+            nextBtn.disabled = false;
+          }, 400);
+        }
+      }
+
+      /* =================================================================
+         VIEW 6: PLAY & DISCUSS + TIMER
+         ================================================================= */
+      function renderDiscussScreen(preserveArmed) {
+        const dict = t();
+        const total = state.players.length;
+        const mc = state.players.filter(p => state.round.roles[p.id] === "murderer").length;
+
+        $("discuss-title").textContent = dict.discussTitle;
+        $("discuss-summary-pill").textContent = dict.discussPill(total, mc);
+        $("discuss-sub").textContent = dict.discussSub;
+        $("lbl-timer").textContent = dict.timerLabel;
+        $("btn-timer-reset").textContent = dict.timerReset;
+
+        $("discuss-grid").innerHTML = state.players.map(p => {
+          const st = state.round.statuses[p.id] || "in_play";
+          const tileCls = st === "winked_out" ? "status-out" : st === "suspect" ? "status-suspect" : st === "cleared" ? "status-cleared" : "";
+          const label = st === "winked_out"
+            ? dict.statusWinkedOut
+            : st === "suspect"
+            ? dict.statusSuspect
+            : st === "cleared"
+            ? dict.statusCleared
+            : dict.statusInPlay;
+
+          return `
+            <button type="button" class="player-tile ${tileCls}" data-status-id="${p.id}">
+              <div class="portrait-box">${renderPortraitHtml(p, "1.3rem", false)}</div>
+              <span class="player-name">${escapeHtml(getDisplayName(p))}</span>
+              <span class="status-tag ${st}">${escapeHtml(label)}</span>
+            </button>
+          `;
+        }).join("");
+
+        if (!preserveArmed) {
+          disarmRevealButton();
+        } else {
+          updateRevealButtonText();
+        }
+        updateTimerUI();
+      }
+
+      function updateRevealButtonText() {
+        const dict = t();
+        const mc = state.players.filter(p => state.round.roles[p.id] === "murderer").length;
+        const btn = $("btn-reveal-murderers");
+        if (state.round.revealArmed) {
+          btn.textContent = dict.tapAgainConfirm;
+          btn.className = "btn btn-danger-solid btn-block";
+        } else {
+          btn.textContent = dict.revealMurderers(mc);
+          btn.className = "btn btn-danger-outline btn-block";
+        }
+      }
+
+      function disarmRevealButton() {
+        state.round.revealArmed = false;
+        if (state.round.revealArmTimer) {
+          clearTimeout(state.round.revealArmTimer);
+          state.round.revealArmTimer = null;
+        }
+        updateRevealButtonText();
+      }
+
+      function formatTime(sec) {
+        return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+      }
+
+      function updateTimerUI() {
+        const dict = t();
+        document.querySelectorAll("#timer-presets .preset-chip").forEach(btn => {
+          btn.classList.toggle("active", Number(btn.dataset.sec) === state.timer.durationSec);
+        });
+        const disp = $("timer-display");
+        disp.textContent = formatTime(state.timer.remainingSec);
+        disp.classList.toggle("expired", state.timer.remainingSec === 0);
+
+        const pct = state.timer.durationSec > 0
+          ? Math.round((state.timer.remainingSec / state.timer.durationSec) * 100)
+          : 0;
+        const fill = $("timer-progress-fill");
+        fill.style.width = `${pct}%`;
+        fill.style.backgroundColor = state.timer.remainingSec === 0 ? "var(--crimson-bright)" : "var(--amber)";
+
+        $("btn-timer-toggle").textContent = state.timer.running ? dict.timerPause : dict.timerStart;
+      }
+
+      function stopTimer() {
+        if (state.timer.intervalId) clearInterval(state.timer.intervalId);
+        state.timer.intervalId = null;
+        state.timer.running = false;
+        updateTimerUI();
+      }
+
+      function resetTimer() {
+        stopTimer();
+        state.timer.remainingSec = state.timer.durationSec;
+        updateTimerUI();
+      }
+
+      function toggleTimer() {
+        if (state.timer.running) return stopTimer();
+        if (state.timer.remainingSec <= 0) state.timer.remainingSec = state.timer.durationSec;
+        state.timer.running = true;
+        updateTimerUI();
+        state.timer.intervalId = setInterval(() => {
+          state.timer.remainingSec = Math.max(0, state.timer.remainingSec - 1);
+          updateTimerUI();
+          if (state.timer.remainingSec === 0) {
+            stopTimer();
+            playBellChime();
+            showToast(t().toastTimesUp);
+          }
+        }, 1000);
+      }
+
+      /* =================================================================
+         VIEW 7: END-OF-ROUND REVEAL
+         ================================================================= */
+      function renderResultsScreen() {
+        const dict = t();
+        const murderers = state.players.filter(p => state.round.roles[p.id] === "murderer");
+        const innocents = state.players.filter(p => state.round.roles[p.id] !== "murderer");
+
+        $("results-title").textContent = dict.resultsTitle;
+        $("results-subtitle").textContent = dict.resultsSubtitle(murderers.map(getDisplayName));
+        $("results-murderers-label").textContent = dict.resultsMurderers(murderers.length);
+        $("results-innocents-label").textContent = dict.resultsInnocents;
+
+        const mGrid = $("results-murderers-grid");
+        mGrid.className = murderers.length === 1 ? "single-murderer-grid" : "grid-2";
+        mGrid.innerHTML = murderers.map(p => `
+          <div class="result-card-murderer">
+            <div class="portrait-box" style="border:2px solid var(--crimson-bright);">${renderPortraitHtml(p, "1.8rem", false)}</div>
+            <div class="player-name" style="font-size:0.95rem;">${escapeHtml(getDisplayName(p))}</div>
+            <span class="pill pill-crimson" style="font-size:0.65rem; padding:3px 10px;">${escapeHtml(dict.badgeMurderer)}</span>
+          </div>
+        `).join("");
+
+        $("results-innocents-grid").innerHTML = innocents.map(p => `
+          <div class="result-card-innocent">
+            <div class="portrait-box" style="border:1px solid rgba(16,185,129,0.5);">${renderPortraitHtml(p, "1.25rem", false)}</div>
+            <div class="player-name">${escapeHtml(getDisplayName(p))}</div>
+            <span class="pill pill-emerald" style="font-size:0.62rem; padding:2px 8px;">${escapeHtml(dict.badgeInnocent)}</span>
+          </div>
+        `).join("");
+
+        $("btn-play-again").textContent = dict.playAgain;
+        $("btn-edit-selfies").textContent = dict.editRetakeSelfies;
+        $("btn-new-game").textContent = dict.newGame;
+      }
+
+      /* =================================================================
+         EVENT BINDINGS
+         ================================================================= */
+      function bindEvents() {
+        // Language picker
+        $("lang-trigger").addEventListener("click", e => {
+          e.stopPropagation();
+          toggleLangMenu();
+        });
+        $("lang-menu").addEventListener("click", e => {
+          const opt = e.target.closest("[data-lang]");
+          if (opt) setLang(opt.dataset.lang);
+        });
+        document.addEventListener("click", e => {
+          if (!$("lang-picker").contains(e.target)) closeLangMenu();
+        });
+        document.addEventListener("keydown", e => {
+          if (e.key === "Escape") {
+            closeLangMenu();
+            if ($("edit-modal").classList.contains("open")) closeEditModal();
+            if ($("confirm-modal").classList.contains("open")) closeConfirm();
+          }
+        });
+
+        // View 1: Setup steppers (NO quick-pick strip)
+        $("btn-players-minus").addEventListener("click", () => {
+          state.setup.playerCount = clamp(state.setup.playerCount - 1, MIN_PLAYERS, MAX_PLAYERS);
+          state.setup.murdererCount = clamp(state.setup.murdererCount, 1, maxMurderersFor(state.setup.playerCount));
+          renderSetup();
+        });
+        $("btn-players-plus").addEventListener("click", () => {
+          state.setup.playerCount = clamp(state.setup.playerCount + 1, MIN_PLAYERS, MAX_PLAYERS);
+          state.setup.murdererCount = clamp(state.setup.murdererCount, 1, maxMurderersFor(state.setup.playerCount));
+          renderSetup();
+        });
+        $("btn-murderers-minus").addEventListener("click", () => {
+          state.setup.murdererCount = clamp(state.setup.murdererCount - 1, 1, maxMurderersFor(state.setup.playerCount));
+          renderSetup();
+        });
+        $("btn-murderers-plus").addEventListener("click", () => {
+          state.setup.murdererCount = clamp(state.setup.murdererCount + 1, 1, maxMurderersFor(state.setup.playerCount));
+          renderSetup();
+        });
+        $("toggle-allies").addEventListener("click", () => {
+          state.setup.showFellowMurderers = !state.setup.showFellowMurderers;
+          renderSetup();
+        });
+        $("toggle-shuffle").addEventListener("click", () => {
+          state.setup.shuffleOrder = !state.setup.shuffleOrder;
+          renderSetup();
+        });
+        $("btn-go-selfies").addEventListener("click", startSelfieFlow);
+
+        $("btn-reuse-group").addEventListener("click", () => {
+          if (!state.savedGroup) return;
+          state.players = state.savedGroup.players.map(p => ({ ...p }));
+          state.setup.playerCount = state.players.length;
+          state.setup.murdererCount = clamp(state.setup.murdererCount, 1, maxMurderersFor(state.players.length));
+          renderLineup();
+          showScreen("screen-lineup");
+        });
+        $("btn-clear-group").addEventListener("click", clearSavedGroup);
+
+        // View 2: Selfie Check-In
+        $("btn-selfie-back").addEventListener("click", () => {
+          if (state.selfie.returnToLineup) {
+            state.selfie.returnToLineup = false;
+            renderLineup();
+            showScreen("screen-lineup");
+            return;
+          }
+          const hasPhotos = state.players.some(p => Boolean(p.photoDataUrl));
+          if (hasPhotos) {
+            askConfirm("confirmBackTitle", "confirmSelfieBackBody", () => {
+              renderSetup();
+              showScreen("screen-setup");
+            });
+          } else {
+            renderSetup();
+            showScreen("screen-setup");
+          }
+        });
+
+        $("btn-flip-camera").addEventListener("click", () => {
+          state.selfie.facingMode = state.selfie.facingMode === "user" ? "environment" : "user";
+          startCamera();
+        });
+
+        $("btn-snap-photo").addEventListener("click", () => {
+          const video = $("camera-video");
+          if (!state.selfie.cameraActive || !video.videoWidth) {
+            showToast(t().toastCamNotReady);
+            return;
+          }
+          const dataUrl = cropToSquareDataUrl(video, video.videoWidth, video.videoHeight, state.selfie.facingMode === "user");
+          showCapturedPreview(dataUrl);
+        });
+
+        const handleSelfieUpload = async e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const dataUrl = await fileToCroppedDataUrl(file);
+            showCapturedPreview(dataUrl);
+          } catch (err) {
+            showToast(t().toastBadImg);
+          }
+        };
+        $("input-selfie-fallback").addEventListener("change", handleSelfieUpload);
+        $("input-selfie-link").addEventListener("change", handleSelfieUpload);
+
+        $("selfie-name-input").addEventListener("input", () => {
+          const p = state.players[state.selfie.index];
+          if (!p) return;
+          const val = $("selfie-name-input").value.trim();
+          const defaultName = t().playerDefault(p.num);
+          p.isDefaultName = !(val && val !== defaultName);
+          p.name = p.isDefaultName ? "" : val;
+        });
+
+        $("btn-retake-selfie").addEventListener("click", () => {
+          state.selfie.capturedDataUrl = null;
+          startCamera();
+        });
+        $("btn-save-next-selfie").addEventListener("click", () => {
+          commitSelfieAndAdvance(state.selfie.capturedDataUrl);
+        });
+        $("btn-skip-photo").addEventListener("click", () => {
+          commitSelfieAndAdvance(null);
+        });
+
+        // View 3: Lineup Ready
+        $("lineup-grid").addEventListener("click", e => {
+          const tile = e.target.closest("[data-edit-id]");
+          if (tile) openEditModal(tile.dataset.editId);
+        });
+        $("btn-start-reveal").addEventListener("click", startRoleRound);
+        $("btn-add-player").addEventListener("click", () => {
+          if (state.players.length >= MAX_PLAYERS) {
+            showToast(t().toastMaxPlayers);
+            return;
+          }
+          const nextNum = state.players.length + 1;
+          state.players.push({
+            id: `p${Date.now()}_${nextNum}`,
+            num: nextNum,
+            name: "",
+            isDefaultName: true,
+            photoDataUrl: null
+          });
+          state.setup.playerCount = state.players.length;
+          state.selfie.index = state.players.length - 1;
+          state.selfie.returnToLineup = true;
+          showScreen("screen-selfie");
+          renderSelfieStep();
+        });
+        $("btn-lineup-settings").addEventListener("click", () => {
+          renderSetup();
+          showScreen("screen-setup");
+        });
+
+        // Edit Modal
+        $("btn-edit-close").addEventListener("click", closeEditModal);
+        $("btn-edit-cancel").addEventListener("click", closeEditModal);
+        $("btn-edit-save").addEventListener("click", () => {
+          const p = state.players.find(item => item.id === state.editModal.playerId);
+          if (!p) return closeEditModal();
+          const val = $("edit-modal-name").value.trim();
+          const defaultName = t().playerDefault(p.num);
+          if (val && val !== defaultName) {
+            p.name = val;
+            p.isDefaultName = false;
+          } else {
+            p.name = "";
+            p.isDefaultName = true;
+          }
+          if (state.editModal.pendingPhoto !== undefined) {
+            p.photoDataUrl = state.editModal.pendingPhoto;
+          }
+          saveGroupToStorage();
+          renderLineup();
+          closeEditModal();
+        });
+        $("btn-edit-retake").addEventListener("click", () => {
+          const idx = state.players.findIndex(item => item.id === state.editModal.playerId);
+          if (idx === -1) return;
+          closeEditModal();
+          state.selfie.index = idx;
+          state.selfie.returnToLineup = true;
+          showScreen("screen-selfie");
+          renderSelfieStep();
+        });
+        $("btn-edit-clear-photo").addEventListener("click", () => {
+          const p = state.players.find(item => item.id === state.editModal.playerId);
+          if (!p) return;
+          state.editModal.pendingPhoto = null;
+          $("edit-modal-portrait").innerHTML = renderPortraitHtml({ ...p, photoDataUrl: null }, "1.6rem", true);
+        });
+        $("input-edit-upload").addEventListener("change", async e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const dataUrl = await fileToCroppedDataUrl(file);
+            state.editModal.pendingPhoto = dataUrl;
+            $("edit-modal-portrait").innerHTML = `<img src="${dataUrl}" alt="" />`;
+          } catch (err) {
+            showToast(t().toastBadImg);
+          }
+        });
+
+        // View 4 & 5: Pass Phone & Secret Role Reveal
+        const confirmBackToSetup = () => {
+          askConfirm("confirmBackTitle", "confirmBackBody", () => {
+            $("role-card-mount").innerHTML = "";
+            stopTimer();
+            renderSetup();
+            showScreen("screen-setup");
+          });
+        };
+        $("btn-pass-setup").addEventListener("click", confirmBackToSetup);
+        $("btn-reveal-setup").addEventListener("click", confirmBackToSetup);
+
+        $("btn-reveal-role").addEventListener("click", () => {
+          renderRevealScreen(false);
+          showScreen("screen-reveal");
+        });
+
+        $("btn-hide-next").addEventListener("click", () => {
+          if (state.round.revealCooldown) return;
+          // Instant DOM wipe before moving to next view
+          $("role-card-mount").innerHTML = "";
+          if (state.round.currentIndex < state.round.orderIds.length - 1) {
+            state.round.currentIndex += 1;
+            renderPassScreen();
+            showScreen("screen-pass");
+          } else {
+            renderDiscussScreen(false);
+            showScreen("screen-discuss");
+          }
+        });
+
+        // View 6: Play & Discuss
+        $("discuss-grid").addEventListener("click", e => {
+          const tile = e.target.closest("[data-status-id]");
+          if (!tile) return;
+          const id = tile.dataset.statusId;
+          const cur = state.round.statuses[id] || "in_play";
+          const nextIdx = (STATUS_ORDER.indexOf(cur) + 1) % STATUS_ORDER.length;
+          state.round.statuses[id] = STATUS_ORDER[nextIdx];
+          renderDiscussScreen(true);
+        });
+
+        $("timer-presets").addEventListener("click", e => {
+          const btn = e.target.closest("[data-sec]");
+          if (!btn) return;
+          state.timer.durationSec = Number(btn.dataset.sec);
+          resetTimer();
+        });
+        $("btn-timer-toggle").addEventListener("click", toggleTimer);
+        $("btn-timer-reset").addEventListener("click", resetTimer);
+
+        $("btn-reveal-murderers").addEventListener("click", () => {
+          if (!state.round.revealArmed) {
+            state.round.revealArmed = true;
+            updateRevealButtonText();
+            state.round.revealArmTimer = setTimeout(disarmRevealButton, 4000);
+            return;
+          }
+          disarmRevealButton();
+          stopTimer();
+          renderResultsScreen();
+          showScreen("screen-results");
+        });
+
+        // View 7: End-of-Round Reveal
+        $("btn-play-again").addEventListener("click", startRoleRound);
+        $("btn-edit-selfies").addEventListener("click", () => {
+          renderLineup();
+          showScreen("screen-lineup");
+        });
+        $("btn-new-game").addEventListener("click", () => {
+          renderSetup();
+          showScreen("screen-setup");
+        });
+
+        // Confirm Modal
+        $("btn-confirm-cancel").addEventListener("click", closeConfirm);
+        $("btn-confirm-ok").addEventListener("click", () => {
+          const fn = state.confirm.callback;
+          closeConfirm();
+          if (typeof fn === "function") fn();
+        });
+
+        // Clean up active camera tracks when leaving page
+        window.addEventListener("pagehide", stopCameraStream);
+        window.addEventListener("beforeunload", stopCameraStream);
+      }
+
+      /* =================================================================
+         INITIALIZE
+         ================================================================= */
+      loadLang();
+      loadGroupFromStorage();
+      bindEvents();
+      applyLanguage();
+      updateTimerUI();
+    })();
+  </script>
+</body>
+</html>
